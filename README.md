@@ -1,416 +1,71 @@
-# Terraform + Docker Project on Ubuntu (without AWS)
+# 🏠 Terraform Learning · One web server, two ports
 
-## 🔗 What is Terraform?
+**What changes when port 8080 is already taken?** A small Terraform lab for planning an Nginx container on your own computer.
 
-**Terraform** is a tool that helps you create and manage infrastructure using code. This method is called **Infrastructure as Code (IaC)**.
+[![Lab checks](https://github.com/rubak714/Terraform-Learning/actions/workflows/check.yml/badge.svg)](https://github.com/rubak714/Terraform-Learning/actions/workflows/check.yml)
+[Original notebook](docs/original-notes.md) · [Practice sheet](docs/practice.md) · [Check history](https://github.com/rubak714/Terraform-Learning/actions)
 
-### 🔗 Why use Terraform?
+## 🌍 The real problem, and who it helps
 
-* Instead of clicking buttons or setting up servers manually, you write a file (like a recipe) that describes what you want.
-* Terraform reads that file and creates everything for you.
-* You can also destroy or change the setup by changing the file.
+An app works on one laptop but another developer already uses port 8080. The host port should be easy to change without editing the image or exposing the server to the network.
 
-### 🔗 What can Terraform do?
+## 🧒 How I would explain it to a 10-year-old
 
-* Create Docker containers
-* Deploy servers on AWS, Azure, GCP
-* Set up Kubernetes clusters
-* Manage networks, storage, and more
+Imagine an apartment with two door numbers. Visitors use the number on the street. Inside the building the caretaker still delivers everything to room 80.
 
-## 🔗 Key Terms
+## 🧩 How it works
 
-| Term                  | Meaning                                                      |
-| --------------------- | ------------------------------------------------------------ |
-| **Provider**          | The service Terraform talks to (like Docker, AWS, etc.)      |
-| **Resource**          | The thing you want to create (like a container or a server)  |
-| **main.tf**           | The file where you write Terraform instructions              |
-| **terraform init**    | Prepares Terraform in the folder (downloads needed plugins)  |
-| **terraform apply**   | Applies the setup — it creates or updates the infrastructure |
-| **terraform destroy** | Destroys the infrastructure that was created                 |
-
----
-
-This guide helps set up a complete local DevOps project using **Terraform** and **Docker** on **Ubuntu**. You will create a simple Nginx container using Terraform.
-
-## 🔗 Terraform Analogy Story: Let's Build a House with Code
-
----
-
-### 🔗 Imagine this:
-
-There's an architect named **Terra** (Terraform). Terra is hired by many companies to build houses (infrastructure). But Terra doesn’t carry bricks or tools. Instead, Terra writes **blueprints** on paper using a special language. This language is called **HCL** (HashiCorp Configuration Language).
-
-#### 🔗 The Blueprint
-
-Terra writes in her blueprint:
-
-> "I want one small house with 2 rooms, a front door, and a garden. Place it in City A."
-
-This blueprint is just a **.tf file**.
-
----
-
-### 🔗 Terra's Builders (Providers)
-
-Terra cannot build things by herself. She needs a **provider** (like a construction company) to do the work.
-
-She can choose:
-
-* **Docker Inc.** to build containers
-* **AWS Ltd.** to build cloud servers
-* **Google Constructors** to set up storage
-
-For this story, let’s say Terra hires **Docker Inc.** to build a containerized home.
-
----
-
-### 🔗 How Construction Happens
-
-1. Terra writes the blueprint.
-2. She runs: `terraform init` — this tells the provider to get ready.
-3. She runs: `terraform apply` — the house starts getting built.
-4. If something goes wrong or the house is no longer needed: `terraform destroy` — and it vanishes.
-
-Even better? If the blueprint changes ("add a 3rd room"), Terra can **update** the existing house automatically. She doesn’t need to rebuild from scratch!
-
----
-
-### 🔗 Why is Terra So Smart?
-
-Because she:
-
-* **Keeps state**: Terra remembers what she built.
-* **Is idempotent**: If you run the same plan twice, it won’t build twice — it knows nothing changed.
-* **Is predictable**: You always see the plan before building (via `terraform plan`).
-
----
-
-## 🔗 Terraform vs Kubernetes — Who Does What?
-
-| Tool       | Role                                       |
-| ---------- | ------------------------------------------ |
-| Terraform  | Architect + Builder (infrastructure setup) |
-| Docker     | Container Maker (packages your app)        |
-| Kubernetes | Manager (runs your app & scales it)        |
-
----
-
-## 🔗 Diagram — Terraform Workflow
-
-<pre> ```
-Write main.tf (blueprint)
-        ↓
-   terraform init
-        ↓
-   terraform plan
-        ↓
-   terraform apply
-        ↓
-Docker Container / Cloud Infra Ready
-        ↓
-Use infra for app or deployment
-        ↓
-terraform destroy (if needed)
-``` </pre>
-
-<p align="center">
-  <img src="terraform_flowchartt.png" alt="Terraform Flowchart Image" width="500"/>
-</p>
-
----
-
-## 🔗 In short
-
-So next time you think about Terraform, remember:
-
-* Terraform is **Terra the architect**.
-* She doesn’t build with her hands — she writes blueprints.
-* Those blueprints turn into real houses (infrastructure) using builders (providers).
-
-You control your infrastructure just like building a LEGO house — with instructions, updates, and undo power — all from your keyboard!
-
-
----
-
-## 🔗 Prerequisites
-
-* Ubuntu (latest)
-* Docker installed
-* Minikube (optional, not used in this project)
-* Terraform installed
-
----
-
-## 🔗 Check if Docker is Installed
-
-```bash
-which docker
+```mermaid
+flowchart LR
+  A[host_port] --> B[Terraform plan]
+  B --> C[Docker on localhost] --> D[Nginx port 80]
 ```
 
-If installed, it returns something like:
+[main.tf](main.tf) binds the host side to `127.0.0.1`. The URL and mapping read the same variable. The provider is locked in Git. State stays local.
 
-```bash
-/usr/bin/docker
+## 🛠️ Tools I used, and why
+
+- Terraform 1.7+ supports a mock provider for [plan tests](tests/ports.tftest.hcl).
+- The Docker provider supplies the schema. No Docker daemon is needed for the tests.
+- GitHub Actions checks formatting and validation before the tests.
+
+## 🚀 Try it yourself
+
+From the repository root, run these commands. Use a 64-bit Terraform CLI. Initial setup downloads the provider.
+
+```sh
+terraform init -backend=false
+terraform fmt -check -recursive
+terraform validate
+terraform test
 ```
 
-To check Docker is running:
+## 📊 Results to check
 
-```bash
-docker --version
-docker ps
-```
+| Input | Expected plan |
+| --- | --- |
+| Default | `127.0.0.1:8080` to port 80 |
+| 9090 | URL and mapping change together |
+| 80, 65536, 8080.5 | Validation rejects each input |
 
-If Docker is not running:
+Five mock checks cover the table. The original notebook contains older examples. Use the checked-in configuration for this exercise.
 
-```bash
-sudo systemctl start docker
-```
+## 🌱 What I learned, and my proof
 
-To enable Docker on reboot:
+A valid plan cannot tell me whether another app is listening on 8080. A running container still needs its own HTTP check.
 
-```bash
-sudo systemctl enable docker
-```
+**Personal run still open.** The [practice sheet](docs/practice.md) gives me a change to predict, test and explain. Automated checks and my own screenshots are separate evidence.
 
----
+## 🚧 What is left
 
-## 🔗 Check if Minikube is Installed (optional)
+Try a real local Docker run in a disposable environment. CI never applies a plan. The Nginx tag can change between pulls.
 
-```bash
-which minikube
-```
+## 🙋 Who did what
 
-If you are not using Kubernetes in this project, you can skip Minikube.
+| Who | Contribution |
+| --- | --- |
+| Rubaiya Kabir Pranti | Project owner and human contributor. Chose the direction, made project decisions and contributed analysis. |
+| Claude (AI assistant) | Assisted with earlier portfolio work and the documentation style used as a reference here. |
+| OpenAI Codex (AI assistant) | Prepared this lab refresh, implementation, automated checks and documentation. |
 
----
-
-## 🔗 Check if Terraform is Installed
-
-```bash
-which terraform
-```
-
-If installed, it returns something like:
-
-```bash
-/usr/local/bin/terraform
-```
-
-To see the version:
-
-```bash
-terraform version
-```
-
----
-
-## 🔗 Step-by-Step Project Setup
-
-### 1. Create Project Directory
-
-```bash
-mkdir terraform-docker-nginx
-cd terraform-docker-nginx
-```
-
-### 2. Create Terraform Configuration File
-
-Create a file named `main.tf`:
-
-```hcl
-provider "docker" {
-  host = "unix:///var/run/docker.sock"
-}
-
-resource "docker_image" "nginx" {
-  name = "nginx:latest"
-  keep_locally = false
-}
-
-resource "docker_container" "nginx" {
-  name  = "my-nginx"
-  image = docker_image.nginx.latest
-  ports {
-    internal = 80
-    external = 8080
-  }
-}
-```
-
-### 3. Initialize Terraform
-
-```bash
-terraform init
-```
-
-### 4. Apply Configuration
-
-```bash
-terraform apply
-```
-
-Type `yes` when prompted.
-
-### 5. Verify Nginx is Running
-
-```bash
-docker ps
-```
-
-You should see `my-nginx` container running on port `8080`.
-
-Open browser:
-
-```
-http://localhost:8080
-```
-
----
-
-## 🔗 After Reboot — What to Run Again
-
-After restarting your Ubuntu system:
-
-1. **Start Docker** (if not auto-started):
-
-```bash
-sudo systemctl start docker
-```
-
-2. **Go to Project Directory:**
-
-```bash
-cd terraform-docker-nginx
-```
-
-3. **Reapply Terraform (if container is not running):**
-
-```bash
-terraform apply
-```
-
-Or if already applied earlier, just start container manually:
-
-```bash
-docker start my-nginx
-```
-
----
-
-## 🔗 To Destroy the Project
-
-```bash
-terraform destroy
-```
-
-Type `yes` to confirm.
-
----
-
-## 🔗 Summary
-
-You now have a local DevOps project that:
-
-* Uses **Terraform** to define infrastructure
-* Uses **Docker** to deploy an Nginx container or your Python app
-* Runs locally, no cloud needed
-
-Let me know if you want to extend this with Flask app, Prometheus monitoring, or CI/CD with Jenkins.
-
----
-
-## 🔗 Realtime Example: Python App with Multiple Scripts
-
-Let’s say you have a Python-based backend project with the following structure:
-
-```
-python-app/
-├── app/
-│   ├── __init__.py
-│   ├── routes.py
-│   ├── models.py
-│   └── utils.py
-├── requirements.txt
-├── run.py
-└── Dockerfile
-```
-
-### 🔗 Example Python Code
-
-**run.py**
-
-```python
-from app.routes import app
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
-```
-
-**routes.py**
-
-```python
-from flask import Flask
-app = Flask(__name__)
-
-@app.route("/")
-def home():
-    return "Welcome to the Python App!"
-```
-
-**requirements.txt**
-
-```
-flask
-```
-
-**Dockerfile**
-
-```Dockerfile
-FROM python:3.9-slim
-WORKDIR /app
-COPY . .
-RUN pip install -r requirements.txt
-CMD ["python", "run.py"]
-```
-
-### 🔗 Update Your Terraform `main.tf`
-
-```hcl
-provider "docker" {
-  host = "unix:///var/run/docker.sock"
-}
-
-resource "docker_image" "python_app" {
-  name         = "python-app"
-  build {
-    context    = "."
-    dockerfile = "Dockerfile"
-  }
-}
-
-resource "docker_container" "python_app" {
-  name  = "my-python-app"
-  image = docker_image.python_app.latest
-  ports {
-    internal = 5000
-    external = 5000
-  }
-}
-```
-
-Place this `main.tf` file in the same root folder as your Python app.
-
-### 🔗 Run Your App
-
-```bash
-terraform init
-terraform apply
-```
-
-Visit:
-
-```
-http://localhost:5000
-```
-
-You should see: `Welcome to the Python App!`
+[Original Terraform workflow diagram](docs/terraform_flowchartt.png) · [Terraform tests](https://developer.hashicorp.com/terraform/language/tests)
